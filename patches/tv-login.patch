@@ -1,0 +1,107 @@
+From da7b8796315c097934c4ab9de57ab72b910f7e24 Mon Sep 17 00:00:00 2001
+From: zkrpt <zkr.555@gmail.com>
+Date: Sat, 28 Nov 2026 15:38:29 +0000
+Subject: [PATCH] Login Xtream fixo tv.zkrpt.fun (Sign in); base v0.5.10
+
+---
+ app/src/main/java/app/tiviate/ui/AppRoot.kt    |  4 +++-
+ .../app/tiviate/ui/settings/SettingsScreen.kt  |  2 +-
+ .../tiviate/ui/welcome/AddPlaylistScreen.kt    | 18 ++++++++++--------
+ 3 files changed, 14 insertions(+), 10 deletions(-)
+
+diff --git a/app/src/main/java/app/tiviate/ui/AppRoot.kt b/app/src/main/java/app/tiviate/ui/AppRoot.kt
+index 73db6bd..a67e79b 100644
+--- a/app/src/main/java/app/tiviate/ui/AppRoot.kt
++++ b/app/src/main/java/app/tiviate/ui/AppRoot.kt
+@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
++import app.tiviate.data.db.PlaylistType
+ import app.tiviate.data.sync.SyncScheduler
+ import app.tiviate.ui.guide.GuideScreen
+ import app.tiviate.ui.player.PlayerScreen
+@@ -61,7 +62,8 @@ fun AppRoot() {
+         val opening = graph.openChannel.value != null // started from a channel on the TV home screen
+         val playlists = graph.db.playlists().all()
+         if (playlists.isEmpty()) {
+-            nav.replaceAll(Screen.Welcome)
++            // Sem ecs�Р de escolha: login Xtream direto, servidor fixo.
++            nav.replaceAll(Screen.AddPlaylist(PlaylistType.XTREAM))
+             return@LaunchedEffect
+         }
+         val settings = graph.settings.settings.first()
+diff --git a/app/src/main/java/app/tiviate/ui/settings/SettingsScreen.kt b/app/src/main/java/app/tiviate/ui/settings/SettingsScreen.kt
+index 6e6f287..b33260d 100644
+--- a/app/src/main/java/app/tiviate/ui/settings/SettingsScreen.kt
++++ b/app/src/main/java/app/tiviate/ui/settings/SettingsScreen.kt
+@@ -515,7 +515,7 @@ private fun PlaylistsSection() {
+                         val remaining = graph.db.playlists().all()
+                         if (remaining.isEmpty()) {
+                             graph.settings.update { it.copy(activePlaylistId = null, lastChannelKey = null, lastGroup = null) }
+-                            nav.replaceAll(Screen.Welcome)
++                            nav.replaceAll(Screen.AddPlaylist(PlaylistType.XTREAM))
+                         } else if (settings.activePlaylistId == pending.id) {
+                             graph.settings.update { it.copy(activePlaylistId = remaining.first().id, lastChannelKey = null, lastGroup = null) }
+                         }
+diff --git a/app/src/main/java/app/tiviate/ui/welcome/AddPlaylistScreen.kt b/app/src/main/java/app/tiviate/ui/welcome/AddPlaylistScreen.kt
+index 70ec67b..1613afc 100644
+--- a/app/src/main/java/app/tiviate/ui/welcome/AddPlaylistScreen.kt
++++ b/app/src/main/java/app/tiviate/ui/welcome/AddPlaylistScreen.kt
+@@ -51,6 +51,9 @@ import java.io.File
+ import kotlinx.coroutines.launch
+ import app.tiviate.ui.t
+ 
++// FIXO: o servidor Xtream não é editável pelo utilizador.
++const val FIXED_SERVER = "https://tv.zkrpt.fun"
++
+ @Composable
+ fun AddPlaylistScreen(type: PlaylistType, editId: Long? = null) {
+     val graph = LocalGraph.current
+@@ -62,7 +65,7 @@ fun AddPlaylistScreen(type: PlaylistType, editId: Long? = null) {
+     var url by remember { mutableStateOf("") }
+     var epgUrl by remember { mutableStateOf("") }
+     var userAgent by remember { mutableStateOf("") }
+-    var server by remember { mutableStateOf("") }
++    var server by remember { mutableStateOf(FIXED_SERVER) }
+     var username by remember { mutableStateOf("") }
+     var password by remember { mutableStateOf("") }
+     var fileUri by remember { mutableStateOf<String?>(null) }
+@@ -80,7 +83,7 @@ fun AddPlaylistScreen(type: PlaylistType, editId: Long? = null) {
+         name = p.name
+         epgUrl = p.epgUrl.orEmpty()
+         userAgent = p.userAgent.orEmpty()
+-        server = p.xtreamServer.orEmpty()
++        server = FIXED_SERVER
+         username = p.xtreamUser.orEmpty()
+         password = p.xtreamPass.orEmpty()
+         preferHls = p.preferHls
+@@ -166,12 +169,11 @@ fun AddPlaylistScreen(type: PlaylistType, editId: Long? = null) {
+                     TvTextField(t("User-Agent (optional)"), userAgent, { userAgent = it }, toSave, tag = "field_ua", keyboardType = KeyboardType.Text)
+                 }
+                 PlaylistType.XTREAM -> {
+-                    TvTextField(t("Server"), server, { server = it }, Modifier.focusRequester(firstField), tag = "field_server", hint = "http://provider.example:8080")
++                    // Servidor fixo (não editável): mostrado apenas como texto informativo.
++                    Text(t("Server") + ": " + FIXED_SERVER, style = TextStyle(color = Tokens.TextSecondary, fontSize = Tokens.BodySize), modifier = Modifier.focusRequester(firstField))
+                     TvTextField(t("Username"), username, { username = it }, tag = "field_username", keyboardType = KeyboardType.Text)
+-                    TvTextField(t("Password"), password, { password = it }, tag = "field_password", password = true)
+-                    TvTextField(t("Name (optional)"), name, { name = it }, tag = "field_name", keyboardType = KeyboardType.Text)
+-                    TvTextField(t("User-Agent (optional)"), userAgent, { userAgent = it }, tag = "field_ua", keyboardType = KeyboardType.Text)
+-                    ToggleRow(t("Prefer HLS (.m3u8) streams"), preferHls, { preferHls = !preferHls }, toSave, tag = "field_hls")
++                    // Último campo: Down vai direto para o botão de entrar.
++                    TvTextField(t("Password"), password, { password = it }, password = true, modifier = toSave, tag = "field_password")
+                 }
+                 PlaylistType.M3U_FILE -> {
+                     ActionButton(
+@@ -192,7 +194,7 @@ fun AddPlaylistScreen(type: PlaylistType, editId: Long? = null) {
+             }
+             error?.let { Text(it, style = TextStyle(color = Tokens.Danger, fontSize = Tokens.BodySize)) }
+             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+-                ActionButton(if (editId != null) t("Save changes") else t("Add playlist"), onClick = ::save, modifier = Modifier.focusRequester(saveButton), primary = true, tag = "save_playlist")
++                ActionButton(if (editId != null) t("Save changes") else if (type == PlaylistType.XTREAM) t("Sign in") else t("Add playlist"), onClick = ::save, modifier = Modifier.focusRequester(saveButton), primary = true, tag = "save_playlist")
+                 ActionButton(t("Cancel"), onClick = { nav.back() })
+             }
+     }
+-- 
+2.47.3
+
