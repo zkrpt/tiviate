@@ -26,7 +26,8 @@ jobs:
       - name: Create/update release
         uses: softprops/action-gh-release@v2
         with:
-         tag_name: tv-login
+          tag_name: tv-login
           name: TV build (login fixo tv.zkrpt.fun)
           files: tiviate-tv.apk
           make_latest: true
+  # build tv apk
